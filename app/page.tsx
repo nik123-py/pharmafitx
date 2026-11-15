@@ -1,15 +1,11 @@
 import { Suspense } from "react";
 import { Hero } from "@/components/home/hero";
 import {
-  CategoriesSection,
-  CategoriesSkeleton,
-  CtaBand,
-  ExportSection,
-  FeaturedProducts,
-  FeaturedSkeleton,
-  ProcessSection,
-  TrustStrip,
-  WhySection,
+  CategoryTiles,
+  CategoryTilesSkeleton,
+  PopularProducts,
+  PopularProductsSkeleton,
+  StepsStrip,
 } from "@/components/home/sections";
 
 // Catalogue sections are regenerated in the background at most every 6 hours (ISR).
@@ -19,17 +15,13 @@ export default function HomePage() {
   return (
     <>
       <Hero />
-      <TrustStrip />
-      <Suspense fallback={<CategoriesSkeleton />}>
-        <CategoriesSection />
+      <Suspense fallback={<CategoryTilesSkeleton />}>
+        <CategoryTiles />
       </Suspense>
-      <Suspense fallback={<FeaturedSkeleton />}>
-        <FeaturedProducts />
+      <Suspense fallback={<PopularProductsSkeleton />}>
+        <PopularProducts />
       </Suspense>
-      <WhySection />
-      <ExportSection />
-      <ProcessSection />
-      <CtaBand />
+      <StepsStrip />
     </>
   );
 }

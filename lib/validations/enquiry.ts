@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { businessTypes } from "@/config/business";
-import { PRODUCT_ID_RE } from "@/services/drugsetu/ids";
+import { CUSTOM_ID_RE, PRODUCT_ID_RE } from "@/services/drugsetu/ids";
 
 /** Shared by the client form and the server route — the server always re-validates. */
 
@@ -64,7 +64,9 @@ export const customerSchema = z.object({
 });
 
 export const enquiryItemSchema = z.object({
-  id: z.string().regex(PRODUCT_ID_RE, "Invalid product reference"),
+  id: z
+    .string()
+    .refine((v) => PRODUCT_ID_RE.test(v) || CUSTOM_ID_RE.test(v), "Invalid product reference"),
   name: text(1, 200, "Product name"),
   quantity: z.coerce
     .number({ error: "Quantity must be a number" })

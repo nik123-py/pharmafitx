@@ -31,7 +31,7 @@ export function QuantityStepper({
         onClick={() => set(value - step)}
         disabled={value <= 1}
         aria-label="Decrease quantity"
-        className={`grid ${compact ? "size-10" : "size-12"} place-items-center rounded-full text-ink hover:bg-mist disabled:opacity-40`}
+        className={`grid ${compact ? "size-10" : "size-12"} place-items-center rounded-full text-ink hover:bg-surface disabled:opacity-40`}
       >
         <Minus className="size-4" />
       </button>
@@ -50,7 +50,7 @@ export function QuantityStepper({
         type="button"
         onClick={() => set(value + step)}
         aria-label="Increase quantity"
-        className={`grid ${compact ? "size-10" : "size-12"} place-items-center rounded-full text-ink hover:bg-mist`}
+        className={`grid ${compact ? "size-10" : "size-12"} place-items-center rounded-full text-ink hover:bg-surface`}
       >
         <Plus className="size-4" />
       </button>
@@ -90,7 +90,7 @@ export function EnquiryPanel({ product }: { product: MedicineSummary }) {
   const [unit, setUnit] = useState<QuantityUnit>("Units");
 
   return (
-    <div className="rounded-3xl border border-line bg-mist/70 p-5 sm:p-6">
+    <div className="rounded-3xl border border-line bg-surface/70 p-5 sm:p-6">
       <label htmlFor="detail-qty" className="text-sm font-semibold">
         Required quantity
       </label>
@@ -105,7 +105,7 @@ export function EnquiryPanel({ product }: { product: MedicineSummary }) {
             type="button"
             onClick={() => setQty(p)}
             className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-              qty === p ? "border-brand-light bg-sage text-brand-dark" : "border-line bg-white text-muted hover:text-ink"
+              qty === p ? "border-brand-light bg-tint text-brand-dark" : "border-line bg-white text-muted hover:text-ink"
             }`}
           >
             {p.toLocaleString("en-US")}

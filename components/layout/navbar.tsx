@@ -42,7 +42,7 @@ export function Navbar() {
     <header
       className={cn(
         "sticky top-0 z-40 w-full bg-white/90 backdrop-blur-md transition-[box-shadow,border-color] duration-300",
-        scrolled ? "border-b border-line shadow-[0_6px_24px_-18px_rgb(37_43_39/0.25)]" : "border-b border-transparent",
+        scrolled ? "border-b border-line shadow-[0_6px_24px_-18px_rgb(13_37_48/0.22)]" : "border-b border-transparent",
       )}
     >
       <nav className="container-page flex h-[4.5rem] items-center justify-between gap-6" aria-label="Main">
@@ -74,36 +74,34 @@ export function Navbar() {
           <Link
             href="/products"
             aria-label="Search products"
-            className="hidden size-11 place-items-center rounded-full text-ink transition-colors hover:bg-mist sm:grid"
+            className="hidden size-11 place-items-center rounded-full text-ink transition-colors hover:bg-surface sm:grid"
           >
             <Search className="size-[1.2rem]" strokeWidth={1.8} />
           </Link>
           <Link
             href="/cart"
             aria-label={`Enquiry cart, ${cartCount} product${cartCount === 1 ? "" : "s"}`}
-            className="relative grid size-11 place-items-center rounded-full bg-mist text-ink transition-colors hover:bg-sage"
+            className={buttonClass("primary", "md", "gap-2.5 px-4 sm:px-5")}
           >
-            <ClipboardList className="size-[1.2rem]" strokeWidth={1.8} />
-            <AnimatePresence>
+            <ClipboardList className="size-[1.1rem] sm:hidden" strokeWidth={1.9} />
+            <span className="hidden sm:inline">Enquiry</span>
+            <AnimatePresence initial={false}>
               {cartCount > 0 && (
                 <motion.span
                   key={cartCount}
                   initial={{ scale: 0.4, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   exit={{ scale: 0.4, opacity: 0 }}
-                  className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[0.68rem] font-semibold text-white ring-2 ring-white"
+                  className="grid h-[1.4rem] min-w-[1.4rem] place-items-center rounded-full bg-accent px-1 text-xs font-semibold text-on-accent"
                 >
                   {cartCount}
                 </motion.span>
               )}
             </AnimatePresence>
           </Link>
-          <Link href="/cart" className={buttonClass("primary", "sm", "ml-1 hidden md:inline-flex")}>
-            Request a Quote
-          </Link>
           <button
             type="button"
-            className="grid size-11 place-items-center rounded-full text-ink hover:bg-mist lg:hidden"
+            className="grid size-11 place-items-center rounded-full text-ink hover:bg-surface lg:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
@@ -132,7 +130,7 @@ export function Navbar() {
                     onClick={() => setOpen(false)}
                     className={cn(
                       "flex items-center justify-between rounded-2xl px-4 py-3.5 text-base font-medium",
-                      isActive(pathname, item.href) ? "bg-sage text-brand-dark" : "text-ink hover:bg-mist",
+                      isActive(pathname, item.href) ? "bg-tint text-brand-dark" : "text-ink hover:bg-surface",
                     )}
                   >
                     {item.label}

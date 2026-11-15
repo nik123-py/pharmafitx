@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { cn } from "@/lib/utils/cn";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
+import { RequestProduct } from "./request-product";
 
 interface ApiPage {
   mode: "search" | "browse";
@@ -206,7 +207,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
                 type="button"
                 onClick={() => setInput("")}
                 aria-label="Clear search"
-                className="absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-mist hover:text-ink"
+                className="absolute right-3 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-surface hover:text-ink"
               >
                 <X className="size-4" />
               </button>
@@ -221,7 +222,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
                 onClick={() => setParams({ type: t.value === "all" ? null : t.value })}
                 className={cn(
                   "h-10 shrink-0 rounded-full px-4 text-sm font-medium transition-colors",
-                  type === t.value ? "bg-brand text-white" : "bg-mist text-ink hover:bg-sage",
+                  type === t.value ? "bg-brand text-white" : "bg-surface text-ink hover:bg-tint",
                 )}
               >
                 {t.label}
@@ -233,7 +234,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
             aria-expanded={showFilters}
             className={cn(
               "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors",
-              showFilters || refinements ? "border-brand-light bg-sage text-brand-dark" : "border-line text-ink hover:bg-mist",
+              showFilters || refinements ? "border-brand-light bg-tint text-brand-dark" : "border-line text-ink hover:bg-surface",
             )}
           >
             <SlidersHorizontal className="size-4" /> Filters {refinements > 0 && `(${refinements})`}
@@ -293,21 +294,24 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
       {/* Results */}
       <div className="mt-4">
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, i) => (
               <ProductCardSkeleton key={i} />
             ))}
           </div>
         ) : current?.error && !items.length ? (
-          <ErrorState
-            title="We couldn't load the catalogue"
-            description={current.error}
-            action={
-              <Button variant="outline" onClick={() => setReloadToken((t) => t + 1)}>
-                <RotateCcw className="size-4" /> Try again
-              </Button>
-            }
-          />
+          <div className="grid gap-4">
+            <ErrorState
+              title="The live catalogue is unavailable right now"
+              description="You can still send an enquiry: add the products you need by name below."
+              action={
+                <Button variant="outline" onClick={() => setReloadToken((t) => t + 1)}>
+                  <RotateCcw className="size-4" /> Try again
+                </Button>
+              }
+            />
+            <RequestProduct />
+          </div>
         ) : visible.length === 0 ? (
           <EmptyState
             title={items.length ? "No products match these filters" : q ? `No results for “${q}”` : "No products found yet"}
@@ -333,7 +337,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
             }
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-3 xl:grid-cols-4">
             {visible.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -362,6 +366,8 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
           </p>
         )}
       </div>
+
+      {!loading && !(current?.error && !items.length) && <RequestProduct className="mt-14" />}
     </div>
   );
 }

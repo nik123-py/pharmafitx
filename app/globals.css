@@ -1,35 +1,39 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Pharmafitx design tokens — white & soft green, no navy.
+   Pharmafitx design tokens — Option C "Petrol & Saffron".
+   Petrol blue for structure and actions, saffron for highlights.
    ------------------------------------------------------------------ */
 @theme {
   --color-white: #ffffff;
   --color-canvas: #ffffff;
-  --color-mist: #f6f9f5;      /* secondary background */
-  --color-sage: #e6f1e6;      /* soft green */
-  --color-sage-strong: #d6e8d7;
-  --color-brand: #4f8b61;     /* primary green */
-  --color-brand-dark: #3f7450;
-  --color-brand-light: #8bbe91; /* accent green */
-  --color-ink: #252b27;       /* main text */
-  --color-muted: #777f78;     /* secondary text */
-  --color-line: #e9eee9;      /* borders */
-  --color-amber: #b7791f;
-  --color-amber-soft: #fbf3e4;
+  --color-surface: #eef6f8;     /* section backgrounds */
+  --color-tint: #d6eaf0;        /* image panels, soft fills */
+  --color-tint-strong: #b5d7e2;
+  --color-brand: #0a5a75;       /* petrol — primary actions */
+  --color-brand-dark: #08465b;
+  --color-brand-light: #7fb6c9; /* focus rings, hover borders */
+  --color-accent: #f4b63f;      /* saffron — highlights, add buttons, badges */
+  --color-accent-dark: #e0a128;
+  --color-on-accent: #231600;
+  --color-ink: #0d2530;
+  --color-muted: #4c6670;
+  --color-line: #dbe8ed;
+  --color-amber: #9a6a00;
+  --color-amber-soft: #fdf3dc;
   --color-danger: #b54a3c;
   --color-danger-soft: #fbecea;
 
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-manrope), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+--font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --radius-xl: 1rem;
   --radius-2xl: 1.25rem;
   --radius-3xl: 1.75rem;
   --radius-4xl: 2.25rem;
 
-  --shadow-soft: 0 1px 2px rgb(37 43 39 / 0.04), 0 8px 24px -12px rgb(37 43 39 / 0.10);
-  --shadow-lift: 0 2px 4px rgb(37 43 39 / 0.04), 0 18px 40px -18px rgb(37 43 39 / 0.18);
+  --shadow-soft: 0 1px 2px rgb(13 37 48 / 0.04), 0 8px 24px -12px rgb(13 37 48 / 0.10);
+  --shadow-lift: 0 2px 4px rgb(13 37 48 / 0.04), 0 18px 40px -18px rgb(13 37 48 / 0.18);
 
   --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-shimmer: shimmer 1.6s linear infinite;
@@ -63,7 +67,7 @@
     color: var(--color-ink);
   }
   ::selection {
-    background: var(--color-sage-strong);
+    background: var(--color-tint-strong);
     color: var(--color-ink);
   }
   :focus-visible {
@@ -116,12 +120,12 @@
     color: var(--color-ink);
     transition: border-color 0.15s, box-shadow 0.15s;
   }
-  .field::placeholder { color: #a3aaa4; }
-  .field:hover { border-color: #d5ddd5; }
+  .field::placeholder { color: #8aa0a8; }
+  .field:hover { border-color: #c4d9e1; }
   .field:focus {
     outline: none;
     border-color: var(--color-brand-light);
-    box-shadow: 0 0 0 4px rgb(139 190 145 / 0.22);
+    box-shadow: 0 0 0 4px rgb(127 182 201 / 0.28);
   }
   .field[aria-invalid="true"] {
     border-color: var(--color-danger);
@@ -129,7 +133,7 @@
   }
 
   .skeleton {
-    background: linear-gradient(90deg, #eef3ee 0px, #f7faf6 160px, #eef3ee 320px);
+    background: linear-gradient(90deg, #e6f0f4 0px, #f4f9fb 160px, #e6f0f4 320px);
     background-size: 800px 100%;
     animation: var(--animate-shimmer);
     border-radius: 0.75rem;

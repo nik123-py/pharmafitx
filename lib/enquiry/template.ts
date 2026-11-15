@@ -1,4 +1,5 @@
 import type { EnquiryPayload, EnquiryItem } from "@/lib/validations/enquiry";
+import { isCustomId } from "@/services/drugsetu/ids";
 
 /**
  * Deterministic WhatsApp enquiry message. Used when Groq is unavailable or its
@@ -41,7 +42,7 @@ export function buildTemplateMessage(payload: EnquiryPayload, companyName = "Pha
     out.push(`   Quantity: ${formatQuantity(item.quantity)} ${item.unit.toLowerCase()}`);
     for (const line of itemSpecLines(item)) out.push(`   ${line}`);
     if (item.notes) out.push(`   Note: ${item.notes.replace(/\n+/g, " ")}`);
-    out.push(`   Ref: ${item.id}`);
+    out.push(isCustomId(item.id) ? "   Ref: requested by name" : `   Ref: ${item.id}`);
   });
   out.push("");
   out.push("*SHIPPING DESTINATION*");

@@ -1,5 +1,6 @@
 import type { EnquiryPayload } from "@/lib/validations/enquiry";
 import { formatQuantity, itemSpecLines } from "@/lib/enquiry/template";
+import { isCustomId } from "@/services/drugsetu/ids";
 
 /**
  * Prompt construction. Customer-provided text is passed only inside a JSON data
@@ -18,7 +19,7 @@ export function buildSystemPrompt(companyName: string) {
     `1. Greeting line: "Hello ${companyName} Team,"`,
     "2. One short sentence requesting a quotation.",
     "3. *CUSTOMER DETAILS* — Company, Contact, Business type, Email, WhatsApp, Country (one per line, values copied exactly).",
-    "4. *PRODUCT REQUIREMENTS* — a numbered list. For each product: the product name copied exactly, then indented lines 'Quantity: <quantity_display>', each provided specification (Composition, Strength, Dosage form, Pack, Manufacturer) copied exactly, the product note if any, and 'Ref: <id>'.",
+    "4. *PRODUCT REQUIREMENTS* — a numbered list. For each product: the product name copied exactly, then indented lines 'Quantity: <quantity_display>', each provided specification (Composition, Strength, Dosage form, Pack, Manufacturer) copied exactly, the product note if any, and 'Ref: <id>' (when id is \"requested by name\", write exactly 'Ref: requested by name').",
     "5. *SHIPPING DESTINATION* — copied exactly.",
     "6. *ADDITIONAL REQUIREMENTS* and *MESSAGE* — only if provided; you may lightly correct grammar but must keep every fact.",
     "7. One sentence asking for pricing, availability, packaging details and export shipping information.",
@@ -36,7 +37,7 @@ export function buildUserPrompt(payload: EnquiryPayload) {
   const data = {
     customer: payload.customer,
     products: payload.items.map((item) => ({
-      id: item.id,
+      id: isCustomId(item.id) ? "requested by name" : item.id,
       name: item.name,
       quantity_display: `${formatQuantity(item.quantity)} ${item.unit.toLowerCase()}`,
       specifications: itemSpecLines(item),

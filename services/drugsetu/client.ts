@@ -25,8 +25,8 @@ export class DrugsetuError extends Error {
 
 /** Public, user-safe messages (never leak upstream internals to the browser). */
 export const drugsetuErrorMessages: Record<DrugsetuErrorCode, string> = {
-  not_configured: "The product catalogue is not configured yet. Please try again later.",
-  unauthorized: "The product catalogue is temporarily unavailable (authentication).",
+  not_configured: "The live product catalogue is unavailable right now.",
+  unauthorized: "The live product catalogue is unavailable right now.",
   rate_limited: "The catalogue is receiving many requests. Please retry in a moment.",
   timeout: "The catalogue took too long to respond. Please retry.",
   not_found: "We couldn't find that product in the catalogue.",

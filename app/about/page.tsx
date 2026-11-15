@@ -75,7 +75,7 @@ export default function AboutPage() {
           {pillars.map(({ icon: Icon, title, text }, i) => (
             <Reveal key={title} delay={i * 0.05}>
               <div className="h-full rounded-3xl border border-line bg-white p-7">
-                <span className="grid size-12 place-items-center rounded-2xl bg-sage text-brand">
+                <span className="grid size-12 place-items-center rounded-2xl bg-tint text-brand">
                   <Icon className="size-5" strokeWidth={1.7} />
                 </span>
                 <h3 className="mt-5 text-lg font-semibold">{title}</h3>
@@ -97,7 +97,7 @@ export default function AboutPage() {
       </section>
 
       <section id="compliance" className="container-page mt-20 scroll-mt-28">
-        <div className="rounded-[2rem] bg-mist p-8 sm:p-12">
+        <div className="rounded-[2rem] bg-surface p-8 sm:p-12">
           <div className="flex items-center gap-3">
             <FileCheck2 className="size-6 text-brand" strokeWidth={1.7} />
             <h2 className="text-2xl font-semibold">Legal &amp; compliance</h2>

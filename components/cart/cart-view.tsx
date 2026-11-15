@@ -9,6 +9,7 @@ import { EnquiryForm, type GeneratedEnquiry } from "@/components/enquiry/enquiry
 import { WhatsAppPreview } from "@/components/enquiry/whatsapp-preview";
 import { cn } from "@/lib/utils/cn";
 import { CartItems } from "./cart-items";
+import { RequestProduct } from "@/components/products/request-product";
 
 type Step = "cart" | "details" | "preview";
 
@@ -27,7 +28,7 @@ function Stepper({ step }: { step: Step }) {
           <span
             className={cn(
               "grid size-7 place-items-center rounded-full text-xs font-semibold",
-              i < idx ? "bg-brand text-white" : i === idx ? "bg-ink text-white" : "bg-mist text-muted",
+              i < idx ? "bg-brand text-white" : i === idx ? "bg-ink text-white" : "bg-surface text-muted",
             )}
           >
             {i + 1}
@@ -66,6 +67,7 @@ export function CartView() {
 
   if (items.length === 0 && step !== "preview") {
     return (
+      <div className="grid gap-6">
       <EmptyState
         icon={<ClipboardList className="size-6" strokeWidth={1.6} />}
         title="Your enquiry cart is empty"
@@ -76,6 +78,8 @@ export function CartView() {
           </ButtonLink>
         }
       />
+      <RequestProduct />
+      </div>
     );
   }
 
@@ -120,6 +124,7 @@ export function CartView() {
                 )}
               </div>
               <CartItems />
+              <RequestProduct compact className="mt-8 bg-surface/60" />
               <div className="mt-8 border-t border-line pt-6">
                 <label htmlFor="enquiry-message" className="text-sm font-semibold">
                   Overall enquiry message <span className="font-normal text-muted">(optional)</span>
@@ -161,7 +166,7 @@ export function CartView() {
         </div>
 
         <aside className="lg:sticky lg:top-24 lg:self-start">
-          <div className="rounded-3xl bg-mist p-6 sm:p-7">
+          <div className="rounded-3xl bg-surface p-6 sm:p-7">
             <h2 className="text-lg font-semibold">Enquiry summary</h2>
             <dl className="mt-5 space-y-3 text-sm">
               <div className="flex justify-between gap-4">

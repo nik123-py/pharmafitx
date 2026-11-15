@@ -1,58 +1,46 @@
-import { ArrowRight, Globe2, PackageCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
+import { WhatsAppIcon } from "@/components/layout/social-icons";
 import { HeroIllustration } from "./hero-illustration";
-import { HeroSearch } from "./hero-search";
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[38rem] bg-gradient-to-b from-mist to-white" />
-      <div className="container-page grid items-center gap-12 pb-16 pt-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-8 lg:pb-24 lg:pt-16">
-        <Reveal>
-          <p className="eyebrow">
-            <span className="size-1.5 rounded-full bg-brand" />
-            Global Pharmaceutical Supply
-          </p>
-          <h1 className="mt-5 text-[2.6rem] font-medium leading-[1.04] sm:text-6xl lg:text-[4.4rem]">
-            Healthcare Supply,
-            <br />
-            <span className="text-brand">Without</span> Boundaries.
+    <section className="bg-surface">
+      <div className="container-page grid items-center gap-12 pb-16 pt-10 sm:pt-14 lg:grid-cols-[1fr_1.05fr] lg:pb-20">
+        <Reveal className="flex flex-col items-start gap-6">
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3.5 py-2 text-[0.8rem] font-semibold text-brand">
+            <span className="size-2 rounded-full bg-accent" />
+            B2B pharmaceutical supply
+          </span>
+          <h1 className="text-[2.7rem] font-bold leading-[1.02] tracking-[-0.035em] [text-wrap:balance] sm:text-6xl lg:text-[4.25rem]">
+            Healthcare supply, without boundaries.
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
-            Connecting healthcare businesses worldwide with reliable pharmaceutical sourcing, bulk procurement, and
-            streamlined international supply.
+          <p className="max-w-md text-lg leading-relaxed text-muted">
+            Source medicines in bulk and get your quote on WhatsApp.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <ButtonLink href="/products" size="lg">
-              Explore Products <ArrowRight className="size-4" />
+              Explore products <ArrowRight className="size-4" />
             </ButtonLink>
-            <ButtonLink href="/cart" size="lg" variant="outline">
-              Request a Bulk Quote
+            <ButtonLink href="/cart" size="lg" variant="outline" className="border-ink/80">
+              Get a bulk quote
             </ButtonLink>
           </div>
-          <HeroSearch />
         </Reveal>
 
-        <Reveal delay={0.1} className="relative mx-auto w-full max-w-[34rem]">
-          <HeroIllustration className="h-auto w-full" />
-          <div className="absolute left-0 top-[12%] hidden items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:flex">
-            <span className="grid size-10 place-items-center rounded-xl bg-sage text-brand">
-              <Globe2 className="size-5" strokeWidth={1.7} />
-            </span>
-            <div>
-              <p className="text-sm font-semibold">International enquiries</p>
-              <p className="text-xs text-muted">Buyers across borders</p>
-            </div>
+        <Reveal delay={0.1} className="relative">
+          <div className="overflow-hidden rounded-[2.25rem] bg-tint">
+            <HeroIllustration className="h-auto w-full" />
           </div>
-          <div className="absolute bottom-[8%] right-0 hidden items-center gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-lift backdrop-blur sm:flex">
-            <span className="grid size-10 place-items-center rounded-xl bg-brand text-white">
-              <PackageCheck className="size-5" strokeWidth={1.7} />
+          <div className="absolute -bottom-5 left-4 flex items-center gap-3 rounded-2xl bg-white py-3 pl-3 pr-5 shadow-lift sm:bottom-7 sm:-left-4">
+            <span className="grid size-10 place-items-center rounded-xl bg-[#25D366] text-white">
+              <WhatsAppIcon className="size-5" />
             </span>
-            <div>
-              <p className="text-sm font-semibold">Bulk quotations</p>
-              <p className="text-xs text-muted">Personalised via WhatsApp</p>
-            </div>
+            <span className="flex flex-col">
+              <span className="text-sm font-semibold">Quotes on WhatsApp</span>
+              <span className="text-xs text-muted">No online payment</span>
+            </span>
           </div>
         </Reveal>
       </div>

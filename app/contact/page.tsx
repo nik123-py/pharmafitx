@@ -53,7 +53,7 @@ export default function ContactPage() {
             const Icon = c.icon;
             const body = (
               <>
-                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-sage text-brand">
+                <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-tint text-brand">
                   <Icon className="size-5" />
                 </span>
                 <span className="min-w-0">
@@ -78,7 +78,7 @@ export default function ContactPage() {
               </div>
             );
           })}
-          <div className="rounded-3xl bg-mist p-6">
+          <div className="rounded-3xl bg-surface p-6">
             <h2 className="text-lg font-semibold">Sourcing specific products?</h2>
             <p className="mt-2 text-sm leading-relaxed text-muted">
               Use the enquiry cart to list medicines with quantities — we&apos;ll prepare a complete quotation request

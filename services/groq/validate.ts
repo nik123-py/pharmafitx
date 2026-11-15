@@ -1,5 +1,6 @@
 import type { EnquiryPayload } from "@/lib/validations/enquiry";
 import { formatQuantity } from "@/lib/enquiry/template";
+import { isCustomId } from "@/services/drugsetu/ids";
 
 /**
  * Guards against hallucination and prompt injection: the generated message must
@@ -46,7 +47,7 @@ export function validateGeneratedMessage(message: string, payload: EnquiryPayloa
 
   payload.items.forEach((item, i) => {
     if (!out.includes(norm(item.name))) problems.push(`missing product ${i + 1} name`);
-    if (!out.includes(norm(item.id))) problems.push(`missing product ${i + 1} ref`);
+    if (!isCustomId(item.id) && !out.includes(norm(item.id))) problems.push(`missing product ${i + 1} ref`);
     const q1 = formatQuantity(item.quantity);
     const q2 = String(item.quantity);
     if (!out.includes(q1) && !out.includes(q2)) problems.push(`missing product ${i + 1} quantity`);

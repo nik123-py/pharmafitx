@@ -2,17 +2,18 @@ import Link from "next/link";
 import { forwardRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "outline" | "whatsapp";
+type Variant = "primary" | "accent" | "secondary" | "ghost" | "outline" | "whatsapp";
 type Size = "sm" | "md" | "lg";
 
 const base =
   "inline-flex items-center justify-center gap-2 rounded-full font-medium transition-all duration-200 disabled:pointer-events-none disabled:opacity-55 select-none whitespace-nowrap";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand text-white hover:bg-brand-dark shadow-[0_8px_20px_-10px_rgb(79_139_97/0.7)] active:scale-[0.98]",
-  secondary: "bg-sage text-brand-dark hover:bg-sage-strong active:scale-[0.98]",
+  primary: "bg-brand text-white hover:bg-brand-dark shadow-[0_8px_20px_-10px_rgb(10_90_117/0.55)] active:scale-[0.98]",
+  accent: "bg-accent text-on-accent hover:bg-accent-dark active:scale-[0.98]",
+  secondary: "bg-tint text-brand-dark hover:bg-tint-strong active:scale-[0.98]",
   outline: "border border-line bg-white text-ink hover:border-brand-light hover:text-brand-dark active:scale-[0.98]",
-  ghost: "text-ink hover:bg-mist",
+  ghost: "text-ink hover:bg-surface",
   whatsapp: "bg-[#25D366] text-[#0b3d1f] hover:bg-[#1fbe5b] active:scale-[0.98]",
 };
 

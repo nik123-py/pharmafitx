@@ -2,32 +2,39 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Category } from "@/types/medicine";
 import { displayCategoryName } from "@/services/drugsetu/normalizers";
+import { PackArt, type PackKind } from "@/components/ui/pack-art";
 import { cn } from "@/lib/utils/cn";
-import { categoryMeta } from "./category-meta";
 
-export function CategoryCard({ category, featured = false }: { category: Category; featured?: boolean }) {
+const KINDS: PackKind[] = ["blister", "bottle", "jar", "box"];
+
+function hash(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/** Picture tile: packaging illustration plus the category name. */
+export function CategoryCard({ category }: { category: Category }) {
   const name = displayCategoryName(category.name);
-  const { icon: Icon, blurb } = categoryMeta(category.name);
+  const h = hash(category.id);
   return (
     <Link
       href={`/categories/${category.id}`}
       className={cn(
-        "group relative flex h-full flex-col overflow-hidden rounded-3xl border border-line p-6 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lift",
-        featured ? "bg-sage hover:border-sage-strong" : "bg-white hover:border-sage-strong",
+        "group relative block aspect-[4/5] overflow-hidden rounded-[1.75rem]",
+        h % 2 ? "bg-tint-strong" : "bg-tint",
       )}
     >
-      <div
-        aria-hidden
-        className="absolute -right-10 -top-10 size-36 rounded-full bg-sage/60 transition-transform duration-500 group-hover:scale-125"
+      <div aria-hidden className="absolute left-1/2 top-[38%] size-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/55" />
+      <PackArt
+        kind={KINDS[h % KINDS.length]}
+        className="absolute inset-x-0 top-[6%] h-[72%] w-full transition-transform duration-500 group-hover:scale-105"
       />
-      <div className="relative grid size-12 place-items-center rounded-2xl bg-white text-brand shadow-soft">
-        <Icon className="size-5" strokeWidth={1.7} />
-      </div>
-      <h3 className="relative mt-6 text-lg font-semibold leading-snug">{name}</h3>
-      <p className="relative mt-2 text-sm leading-relaxed text-muted">{blurb}</p>
-      <span className="relative mt-auto inline-flex items-center gap-1.5 pt-6 text-sm font-medium text-brand-dark">
-        Explore
-        <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+      <span className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2 rounded-2xl bg-white px-4 py-3">
+        <span className="line-clamp-2 text-sm font-semibold leading-snug sm:text-base">{name}</span>
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-white transition-transform group-hover:translate-x-0.5">
+          <ArrowRight className="size-4" />
+        </span>
       </span>
     </Link>
   );

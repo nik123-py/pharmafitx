@@ -29,7 +29,7 @@ export function WhatsAppPreview({ enquiry, onBack }: { enquiry: GeneratedEnquiry
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-3 rounded-2xl bg-sage/70 p-4 text-sm text-brand-dark">
+      <div className="flex items-start gap-3 rounded-2xl bg-tint/70 p-4 text-sm text-brand-dark">
         {enquiry.source === "ai" ? (
           <Sparkles className="mt-0.5 size-4 shrink-0" />
         ) : (
@@ -97,7 +97,7 @@ export function WhatsAppPreview({ enquiry, onBack }: { enquiry: GeneratedEnquiry
       </div>
 
       {opened && (
-        <div className="rounded-2xl border border-line bg-mist p-5">
+        <div className="rounded-2xl border border-line bg-surface p-5">
           <p className="text-sm font-semibold">Did you press Send in WhatsApp?</p>
           <p className="mt-1 text-sm leading-relaxed text-muted">
             Your enquiry is only delivered once you send it. If WhatsApp didn&apos;t open, use “Copy message” and paste

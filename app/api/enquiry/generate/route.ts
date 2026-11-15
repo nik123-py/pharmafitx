@@ -7,6 +7,7 @@ import { buildTemplateMessage } from "@/lib/enquiry/template";
 import { enquirySchema, issuesToFieldErrors, sanitiseText, type EnquiryItem } from "@/lib/validations/enquiry";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { getProduct } from "@/services/drugsetu";
+import { isCustomId } from "@/services/drugsetu/ids";
 import { generateEnquiryMessage } from "@/services/groq/client";
 
 export const maxDuration = 60;
@@ -22,9 +23,11 @@ async function verifyItems(items: EnquiryItem[]) {
   const deadline = Date.now() + VERIFY_BUDGET_MS;
   let verified = 0;
   const out: EnquiryItem[] = [];
+  // Once DrugSetu fails (e.g. expired plan), stop calling it for the rest of this enquiry.
+  let catalogueDown = false;
   for (const item of items) {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) {
+    if (isCustomId(item.id) || catalogueDown || remaining <= 0) {
       out.push(item);
       continue;
     }
@@ -33,6 +36,7 @@ async function verifyItems(items: EnquiryItem[]) {
       new Promise<null>((r) => setTimeout(() => r(null), remaining)),
     ]);
     if (!product) {
+      catalogueDown = true;
       out.push(item);
       continue;
     }

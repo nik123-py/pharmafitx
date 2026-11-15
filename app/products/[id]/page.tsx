@@ -42,14 +42,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 const severityStyle: Record<string, { cls: string; icon: typeof Info; label: string }> = {
-  safe: { cls: "bg-sage text-brand-dark", icon: CheckCircle2, label: "Safe" },
+  safe: { cls: "bg-tint text-brand-dark", icon: CheckCircle2, label: "Safe" },
   caution: { cls: "bg-amber-soft text-amber", icon: AlertTriangle, label: "Caution" },
   unsafe: { cls: "bg-danger-soft text-danger", icon: XCircle, label: "Unsafe" },
   consult_doctor: { cls: "bg-amber-soft text-amber", icon: ShieldAlert, label: "Consult a doctor" },
 };
 
 function SafetyCard({ note }: { note: SafetyNote }) {
-  const s = severityStyle[note.severity] ?? { cls: "bg-mist text-muted", icon: Info, label: note.severity.replace(/_/g, " ") };
+  const s = severityStyle[note.severity] ?? { cls: "bg-surface text-muted", icon: Info, label: note.severity.replace(/_/g, " ") };
   const Icon = s.icon;
   return (
     <div className="rounded-2xl border border-line bg-white p-5">
@@ -130,7 +130,7 @@ export default async function ProductPage({ params }: Props) {
 
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-sage px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-dark">
+            <span className="rounded-full bg-tint px-3 py-1 text-xs font-semibold uppercase tracking-wider text-brand-dark">
               {p.type === "drug" ? "Medicine" : "Healthcare product"}
             </span>
             {p.categoryName && (
@@ -152,7 +152,7 @@ export default async function ProductPage({ params }: Props) {
             </p>
           )}
 
-          <dl className="mt-7 grid grid-cols-2 gap-2 rounded-3xl bg-mist p-2 sm:grid-cols-3">
+          <dl className="mt-7 grid grid-cols-2 gap-2 rounded-3xl bg-surface p-2 sm:grid-cols-3">
             <Spec label="Strength" value={p.strength} />
             <Spec label="Dosage form" value={p.dosageForm} />
             <Spec label="Pack" value={p.packaging} />
@@ -224,7 +224,7 @@ export default async function ProductPage({ params }: Props) {
             <Block title="Reported side effects">
               <ul className="flex flex-wrap gap-2">
                 {p.sideEffects.map((s) => (
-                  <li key={s} className="rounded-full bg-mist px-3 py-1.5 text-xs font-medium text-ink/80">
+                  <li key={s} className="rounded-full bg-surface px-3 py-1.5 text-xs font-medium text-ink/80">
                     {s}
                   </li>
                 ))}
@@ -264,7 +264,7 @@ export default async function ProductPage({ params }: Props) {
               <p className="mt-2 text-sm leading-relaxed text-muted">{p.missedDose}</p>
             </div>
           )}
-          <div className="rounded-2xl bg-sage/70 p-5 text-xs leading-relaxed text-brand-dark">
+          <div className="rounded-2xl bg-tint/70 p-5 text-xs leading-relaxed text-brand-dark">
             <p className="font-semibold">Procurement reference only</p>
             <p className="mt-1.5">
               Information is provided by the DrugSetu catalogue and is not medical advice.

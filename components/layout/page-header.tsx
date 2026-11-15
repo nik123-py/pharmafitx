@@ -16,8 +16,8 @@ export function PageHeader({
   children?: ReactNode;
 }) {
   return (
-    <section className="relative overflow-hidden bg-mist">
-      <div aria-hidden className="absolute -right-24 -top-32 size-96 rounded-full bg-sage/70" />
+    <section className="relative overflow-hidden bg-surface">
+      <div aria-hidden className="absolute -right-24 -top-32 size-96 rounded-full bg-tint/70" />
       <div aria-hidden className="absolute -bottom-40 right-1/4 size-72 rounded-full bg-white/60" />
       <div className="container-page relative py-12 sm:py-16">
         {crumbs.length > 0 && (

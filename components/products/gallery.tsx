@@ -27,8 +27,8 @@ export function Gallery({ images, name, dosageForm }: { images: string[]; name: 
               aria-label={`Show image ${i + 1}`}
               aria-pressed={i === active}
               className={cn(
-                "aspect-square overflow-hidden rounded-xl border-2 bg-mist transition-colors",
-                i === active ? "border-brand" : "border-transparent hover:border-sage-strong",
+                "aspect-square overflow-hidden rounded-xl border-2 bg-surface transition-colors",
+                i === active ? "border-brand" : "border-transparent hover:border-tint-strong",
               )}
             >
               <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-contain p-1 mix-blend-multiply" />

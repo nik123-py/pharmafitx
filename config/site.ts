@@ -7,11 +7,10 @@ export const siteConfig = {
   description:
     "Pharmafitx connects healthcare businesses worldwide with reliable pharmaceutical sourcing, bulk procurement and streamlined international supply enquiries.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
+  // Top navigation is deliberately short; About and Legal live in the footer.
   nav: [
-    { label: "Home", href: "/" },
     { label: "Products", href: "/products" },
     { label: "Categories", href: "/categories" },
-    { label: "About Us", href: "/about" },
     { label: "Contact", href: "/contact" },
   ],
 } as const;

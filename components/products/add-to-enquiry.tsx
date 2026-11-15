@@ -69,6 +69,29 @@ export function AddToEnquiryButton({
   );
 }
 
+/** Round "+" button used on product cards. */
+export function AddIconButton({ product, className }: { product: MedicineSummary; className?: string }) {
+  const router = useRouter();
+  const add = useCart((s) => s.add);
+  const inCart = useCart((s) => s.items.some((i) => i.id === product.id));
+  const hydrated = useHydrated();
+  const added = hydrated && inCart;
+  return (
+    <button
+      type="button"
+      onClick={() => notifyAdd(add(product), product.name, () => router.push("/cart"))}
+      aria-label={`${added ? "Add more of" : "Add to enquiry:"} ${product.name}`}
+      className={cn(
+        "grid size-11 shrink-0 place-items-center rounded-full transition-all active:scale-95",
+        added ? "bg-brand text-white hover:bg-brand-dark" : "bg-accent text-on-accent hover:bg-accent-dark",
+        className,
+      )}
+    >
+      {added ? <Check className="size-5" /> : <Plus className="size-5" />}
+    </button>
+  );
+}
+
 export function InCartHint({ id }: { id: string }) {
   const hydrated = useHydrated();
   const item = useCart((s) => s.items.find((i) => i.id === id));
