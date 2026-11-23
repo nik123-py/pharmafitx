@@ -1,12 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils/cn";
 import { PackArt, packKindFor } from "@/components/ui/pack-art";
 
+/** Only DrugSetu's image host is configured for optimisation in next.config.ts. */
+function isOptimisable(src: string) {
+  try {
+    const u = new URL(src);
+    return u.protocol === "https:" && u.hostname === "img.drugsetu.com" && u.pathname.startsWith("/product-images/");
+  } catch {
+    return false;
+  }
+}
+
+const SIZES = {
+  sm: "96px",
+  md: "(max-width: 1024px) 50vw, 25vw",
+  lg: "(max-width: 1024px) 90vw, 45vw",
+} as const;
+
 /**
- * Shows the DrugSetu product image when one exists; otherwise an illustrative
- * pack for the dosage form, captioned so it is never mistaken for a product photo.
+ * Shows the DrugSetu product photo when one exists (resized and served as
+ * AVIF/WebP by next/image); otherwise an illustrative pack for the dosage form,
+ * captioned so it is never mistaken for a product photo.
  */
 export function ProductVisual({
   image,
@@ -14,12 +32,15 @@ export function ProductVisual({
   dosageForm,
   className,
   size = "md",
+  priority = false,
 }: {
   image?: string;
   name: string;
   dosageForm?: string;
   className?: string;
   size?: "sm" | "md" | "lg";
+  /** Load immediately (above-the-fold images, e.g. the product page photo). */
+  priority?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const showImage = image && !failed;
@@ -33,15 +54,19 @@ export function ProductVisual({
       )}
     >
       {showImage ? (
-        <img
-          src={image}
-          alt={name}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="h-full w-full object-contain p-[8%] mix-blend-multiply"
-        />
+        <div className="absolute inset-[8%]">
+          <Image
+            src={image}
+            alt={name}
+            fill
+            sizes={SIZES[size]}
+            preload={priority}
+            loading={priority ? "eager" : "lazy"}
+            unoptimized={!isOptimisable(image)}
+            onError={() => setFailed(true)}
+            className="object-contain mix-blend-multiply"
+          />
+        </div>
       ) : (
         <>
           <PackArt kind={packKindFor(dosageForm, name)} className="h-full w-full" />

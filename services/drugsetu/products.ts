@@ -12,7 +12,11 @@ const productPage = rawPageSchema(rawProductSchema);
 /** GET /products/:id — cached per request (React cache) and in the Next data cache. */
 export const getProduct = cache(async (id: string): Promise<Medicine> => {
   if (!isProductId(id)) throw new DrugsetuError("not_found", `Invalid product id ${id}`, 404);
-  const raw = await drugsetuRequest({ path: `/products/${encodeURIComponent(id)}`, schema: rawProductSchema });
+  const raw = await drugsetuRequest({
+    path: `/products/${encodeURIComponent(id)}`,
+    schema: rawProductSchema,
+    revalidate: integrations.drugsetu.detailRevalidate,
+  });
   return normalizeProduct(raw);
 });
 
@@ -67,7 +71,10 @@ export async function browseProducts(opts: {
 
 /** Featured products for the homepage: the first catalogue pages of medicines. */
 export const getFeaturedProducts = cache(async (count = 8): Promise<MedicineSummary[]> => {
-  const pages = Math.ceil(count / integrations.drugsetu.pageSize);
-  const res = await browseProducts({ type: "drug", pages });
-  return res.items.slice(0, count);
+  // Look at a few pages and show products that have real photos first.
+  const pages = Math.min(4, Math.ceil((count * 3) / integrations.drugsetu.pageSize));
+  const res = await browseProducts({ pages });
+  const withImage = res.items.filter((p) => p.image);
+  const rest = res.items.filter((p) => !p.image);
+  return [...withImage, ...rest].slice(0, count);
 });

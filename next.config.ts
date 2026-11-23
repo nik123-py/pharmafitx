@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
   // which suits the rate-limited DrugSetu API, so Cache Components stay off.
   cacheComponents: false,
   poweredByHeader: false,
+  images: {
+    // DrugSetu product photos are resized and served as WebP/AVIF by Next.js.
+    remotePatterns: [new URL("https://img.drugsetu.com/product-images/**")],
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 2678400, // 31 days — catalogue photos rarely change
+    // Set NEXT_IMAGE_UNOPTIMIZED=1 to serve original files (e.g. to stay inside a hosting image quota).
+    unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "1",
+  },
   turbopack: {
     rules: {
       "*.css": {

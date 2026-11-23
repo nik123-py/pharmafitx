@@ -8,7 +8,6 @@ import { normalizeCategory } from "./normalizers";
 import { rawCategorySchema, rawPageSchema } from "./types";
 
 const categoryPage = rawPageSchema(rawCategorySchema);
-const DAY = 60 * 60 * 24;
 
 /** Walks the cursor-paginated /categories endpoint (48 categories at the time of writing). */
 export const getAllCategories = cache(async (maxPages = 30): Promise<Category[]> => {
@@ -19,7 +18,7 @@ export const getAllCategories = cache(async (maxPages = 30): Promise<Category[]>
       path: "/categories",
       query: { limit: integrations.drugsetu.pageSize, cursor },
       schema: categoryPage,
-      revalidate: DAY,
+      revalidate: integrations.drugsetu.categoriesRevalidate,
     });
     out.push(...res.data.map(normalizeCategory));
     if (!res.has_next || !res.next_cursor) break;
@@ -31,10 +30,15 @@ export const getAllCategories = cache(async (maxPages = 30): Promise<Category[]>
 
 export const getCategory = cache(async (id: string): Promise<Category | null> => {
   if (!isCategoryId(id)) return null;
+  // Usually answered from the cached full list, so no extra request is made.
+  const known = await getAllCategories()
+    .then((all) => all.find((c) => c.id === id))
+    .catch(() => undefined);
+  if (known) return known;
   const raw = await drugsetuRequest({
     path: `/categories/${encodeURIComponent(id)}`,
     schema: rawCategorySchema,
-    revalidate: DAY,
+    revalidate: integrations.drugsetu.categoriesRevalidate,
   }).catch(() => null);
   return raw ? normalizeCategory(raw) : null;
 });

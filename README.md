@@ -83,13 +83,13 @@ Base URL: `https://api.drugsetu.com/v1`. Auth header: `X-API-Key: <private key>`
 
 Notes and limitations of the current plan:
 
-- **Page size is capped at 5** on list endpoints. The server fetches several pages per "load more".
-- **Rate limit is about 1 request per second** (429 with `retryAfter`). Requests are serialised per instance, retried with backoff, and cached in the Next.js data cache.
+- **Page size is capped at 10** on list endpoints (paid plan; it was 5 on the trial). The server fetches two pages per "load more". Set `DRUGSETU_PAGE_SIZE` if the plan changes.
+- **Rate limits:** the paid plan handles parallel requests (the trial allowed about 1 per second). Up to `DRUGSETU_CONCURRENCY` (default 4) requests run at once per server instance; 429s are retried with backoff, and responses are cached in the Next.js data cache.
 - **No category, manufacturer or dosage-form filters upstream.** Category pages scan catalogue pages and filter by `category_id`. Manufacturer and dosage-form filters refine the results already loaded. Search covers manufacturer and generic names directly.
 - Unknown query parameters are rejected with 400, so only the documented parameters are sent.
 - `mrp` (price) is returned by DrugSetu but **deliberately never shown or sent**: pricing is quoted by the owner.
 - Strength is parsed from the composition string (e.g. `Metformin (500mg)` → `500mg`). Dosage form comes from packaging `product_form`, or (in search results, which carry no packaging) from a dosage-form word in the product name. Missing fields are hidden, never invented.
-- Many products have no images. A neutral dosage-form illustration labelled "Image not available" is shown instead.
+- **Images:** list and detail responses include photos from `img.drugsetu.com`; search results don't, so each search match is enriched from `GET /products/:id` (cached). Photos are resized and served as AVIF/WebP by `next/image` (a 200 KB JPEG becomes about 5 KB at card size). Set `NEXT_IMAGE_UNOPTIMIZED=1` to serve originals instead, for example to stay inside Vercel's image-optimisation quota. Products without a photo show a packaging illustration labelled "Illustration".
 - The full OpenAPI reference is in the DrugSetu dashboard (app.drugsetu.com → Docs).
 
 ## Groq + WhatsApp

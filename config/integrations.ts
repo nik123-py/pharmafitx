@@ -9,11 +9,22 @@ export const integrations = {
   drugsetu: {
     baseUrl: (process.env.DRUGSETU_API_BASE_URL || "https://api.drugsetu.com/v1").replace(/\/$/, ""),
     apiKey: process.env.DRUGSETU_API_KEY || "",
-    /** The trial plan caps list endpoints at 5 items per page. */
-    pageSize: Number(process.env.DRUGSETU_PAGE_SIZE || 5),
+    /** Plan maximum page size for list endpoints (paid plan: 10). */
+    pageSize: Number(process.env.DRUGSETU_PAGE_SIZE || 10),
+    /** Parallel upstream requests per server instance. */
+    concurrency: Number(process.env.DRUGSETU_CONCURRENCY || 4),
     timeoutMs: 10_000,
-    /** Seconds for Next.js data-cache revalidation of catalogue responses. */
-    revalidate: 60 * 60 * 6,
+    /**
+     * How long DrugSetu responses are reused from the Next.js data cache before
+     * being fetched again (seconds). Every upstream call counts against the plan's
+     * request quota, so these are deliberately long; catalogue data changes rarely.
+     */
+    revalidate: Number(process.env.DRUGSETU_LIST_CACHE_HOURS || 24) * 3600, // product list pages
+    detailRevalidate: Number(process.env.DRUGSETU_DETAIL_CACHE_HOURS || 168) * 3600, // one product (7 days)
+    searchRevalidate: Number(process.env.DRUGSETU_SEARCH_CACHE_HOURS || 24) * 3600, // search results
+    categoriesRevalidate: Number(process.env.DRUGSETU_CATEGORIES_CACHE_HOURS || 168) * 3600, // category list (7 days)
+    /** Add photos to search results (1 detail request per result, cached for detailRevalidate). */
+    searchImages: process.env.DRUGSETU_SEARCH_IMAGES !== "0",
   },
   groq: {
     apiKey: process.env.GROQ_API_KEY || "",

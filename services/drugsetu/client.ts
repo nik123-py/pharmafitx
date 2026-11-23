@@ -38,15 +38,22 @@ export const drugsetuErrorMessages: Record<DrugsetuErrorCode, string> = {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Serialises upstream requests per server instance. DrugSetu's plan allows about
- * one request per second, so bursts (e.g. a page rendering several sections) are
- * queued instead of fanning out into 429s.
+ * Caps parallel upstream requests per server instance (DRUGSETU_CONCURRENCY),
+ * so a page that renders many products can't fan out into rate-limit errors.
+ * 429s are still retried below.
  */
-let queue: Promise<unknown> = Promise.resolve();
-function enqueue<T>(task: () => Promise<T>): Promise<T> {
-  const run = queue.then(task, task);
-  queue = run.catch(() => undefined);
-  return run;
+let active = 0;
+const waiting: Array<() => void> = [];
+async function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const limit = Math.max(1, integrations.drugsetu.concurrency);
+  if (active >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
+  active++;
+  try {
+    return await task();
+  } finally {
+    active--;
+    waiting.shift()?.();
+  }
 }
 
 type Query = Record<string, string | number | undefined | null>;

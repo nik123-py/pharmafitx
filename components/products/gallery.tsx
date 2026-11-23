@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils/cn";
 import { ProductVisual } from "./product-visual";
 
@@ -15,6 +16,7 @@ export function Gallery({ images, name, dosageForm }: { images: string[]; name: 
         name={name}
         dosageForm={dosageForm}
         size="lg"
+        priority
         className="aspect-square w-full rounded-[2rem]"
       />
       {list.length > 1 && (
@@ -31,7 +33,16 @@ export function Gallery({ images, name, dosageForm }: { images: string[]; name: 
                 i === active ? "border-brand" : "border-transparent hover:border-tint-strong",
               )}
             >
-              <img src={src} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-contain p-1 mix-blend-multiply" />
+              <span className="relative block h-full w-full">
+                <Image
+                  src={src}
+                  alt=""
+                  fill
+                  sizes="96px"
+                  unoptimized={!src.startsWith("https://img.drugsetu.com/product-images/")}
+                  className="object-contain p-1 mix-blend-multiply"
+                />
+              </span>
             </button>
           ))}
         </div>

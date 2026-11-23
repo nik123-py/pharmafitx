@@ -54,7 +54,8 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
   const key = `${q}|${type}|${categoryId ?? ""}`;
 
   const [input, setInput] = useState(q);
-  const debounced = useDebounce(input, 450);
+  // Wait until the buyer pauses typing: each search uses DrugSetu request quota.
+  const debounced = useDebounce(input, 800);
   const [result, setResult] = useState<ResultState | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -83,7 +84,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
   useEffect(() => {
     const trimmed = debounced.trim();
     if (trimmed === q) return;
-    if (trimmed.length === 1) return; // wait for at least 2 characters
+    if (trimmed.length > 0 && trimmed.length < 3) return; // wait for at least 3 characters
     setParams({ q: trimmed || null });
   }, [debounced, q, setParams]);
 
