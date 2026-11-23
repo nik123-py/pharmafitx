@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Loader2, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { Loader2, Pill, RotateCcw, Search, SlidersHorizontal, Sparkles, X } from "lucide-react";
 import type { MedicineSummary, ProductType } from "@/types/medicine";
 import { apiFetch, ApiClientError } from "@/lib/api/client";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -12,9 +12,14 @@ import { EmptyState, ErrorState } from "@/components/ui/states";
 import { cn } from "@/lib/utils/cn";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
 import { RequestProduct } from "./request-product";
+import { POPULAR_TOPICS, suggest, topicByLabel, type Suggestion } from "@/lib/search/vocabulary";
+
+type Mode = "search" | "browse" | "category";
 
 interface ApiPage {
-  mode: "search" | "browse";
+  mode: Mode;
+  topic?: { label: string; terms: string[] };
+  correctedTo?: string;
   items: MedicineSummary[];
   nextCursor: string | null;
   hasNext: boolean;
@@ -28,7 +33,9 @@ interface ResultState {
   items: MedicineSummary[];
   nextCursor: string | null;
   hasNext: boolean;
-  mode: "search" | "browse";
+  mode: Mode;
+  topic?: { label: string; terms: string[] };
+  correctedTo?: string;
   scanned: number;
   error: string | null;
 }
@@ -60,6 +67,11 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
   const [loadingMore, setLoadingMore] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [showFilters, setShowFilters] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [highlight, setHighlight] = useState(-1);
+  const blurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const suggestions = useMemo(() => suggest(input), [input]);
+  const fallbackSuggestions = useMemo(() => suggest(q, 6), [q]);
 
   // Client-side refinements of loaded results (DrugSetu has no server filters for these).
   const [manufacturer, setManufacturer] = useState("");
@@ -103,6 +115,8 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
           nextCursor: page.nextCursor,
           hasNext: page.hasNext,
           mode: page.mode,
+          topic: page.topic,
+          correctedTo: page.correctedTo,
           scanned: page.scanned ?? page.items.length,
           error: null,
         }),
@@ -114,7 +128,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
           items: [],
           nextCursor: null,
           hasNext: false,
-          mode: q ? "search" : "browse",
+          mode: q ? "search" : categoryId ? "category" : "browse",
           scanned: 0,
           error: err instanceof ApiClientError ? err.message : "Could not load products.",
         });
@@ -174,6 +188,34 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
   const refinements = [manufacturer, dosageForm, category].filter(Boolean).length;
   const anyFilter = refinements > 0 || type !== "all" || !!q || sort !== "relevance";
 
+  /** Run a search now (suggestion, chip or Enter) instead of waiting for the debounce. */
+  const runSearch = (value: string) => {
+    const v = value.trim().slice(0, 100);
+    setInput(v);
+    setSuggestOpen(false);
+    setHighlight(-1);
+    setParams({ q: v || null });
+  };
+
+  const pickSuggestion = (sg: Suggestion) => runSearch(sg.query);
+
+  const onSearchKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    const open = suggestOpen && suggestions.length > 0;
+    if (e.key === "ArrowDown" && open) {
+      e.preventDefault();
+      setHighlight((h) => (h + 1) % suggestions.length);
+    } else if (e.key === "ArrowUp" && open) {
+      e.preventDefault();
+      setHighlight((h) => (h <= 0 ? suggestions.length - 1 : h - 1));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (open && highlight >= 0) pickSuggestion(suggestions[highlight]);
+      else runSearch(input);
+    } else if (e.key === "Escape") {
+      setSuggestOpen(false);
+    }
+  };
+
   const clearAll = () => {
     setManufacturer("");
     setDosageForm("");
@@ -195,14 +237,66 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
             </label>
             <input
               id="catalogue-search"
-              type="search"
+              type="text"
+              inputMode="search"
+              enterKeyHint="search"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value);
+                setSuggestOpen(true);
+                setHighlight(-1);
+              }}
+              onFocus={() => setSuggestOpen(true)}
+              onBlur={() => {
+                blurTimer.current = setTimeout(() => setSuggestOpen(false), 120);
+              }}
+              onKeyDown={onSearchKey}
               maxLength={100}
-              placeholder="Search medicine, brand, generic (e.g. Paracetamol) or manufacturer"
+              placeholder="Try “antibiotics”, “fever”, a medicine or brand name"
               className="field h-12 rounded-full pl-11 pr-11"
               autoComplete="off"
+              role="combobox"
+              aria-expanded={suggestOpen && suggestions.length > 0}
+              aria-controls="catalogue-suggestions"
+              aria-autocomplete="list"
+              aria-activedescendant={highlight >= 0 ? `suggestion-${highlight}` : undefined}
             />
+            {suggestOpen && suggestions.length > 0 && (
+              <ul
+                id="catalogue-suggestions"
+                role="listbox"
+                className="absolute inset-x-0 top-[calc(100%+0.4rem)] z-30 overflow-hidden rounded-2xl border border-line bg-white py-1.5 shadow-lift"
+              >
+                {suggestions.map((sg, i) => (
+                  <li
+                    key={sg.kind + sg.label}
+                    id={`suggestion-${i}`}
+                    role="option"
+                    aria-selected={i === highlight}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => pickSuggestion(sg)}
+                    onMouseEnter={() => setHighlight(i)}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm",
+                      i === highlight ? "bg-surface" : "hover:bg-surface",
+                    )}
+                  >
+                    {sg.kind === "topic" ? (
+                      <Sparkles className="size-4 shrink-0 text-accent" />
+                    ) : (
+                      <Pill className="size-4 shrink-0 text-brand" />
+                    )}
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="font-medium text-ink">{sg.label}</span>
+                      {sg.hint && <span className="text-muted"> · {sg.hint}</span>}
+                    </span>
+                    <span className="hidden shrink-0 text-xs text-muted sm:inline">
+                      {sg.kind === "topic" ? "Type of medicine" : "Generic"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {input && (
               <button
                 type="button"
@@ -253,7 +347,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
                 onChange={setCategory}
                 options={categories}
                 format={displayCategoryName}
-                emptyHint={current?.mode === "search" ? "Not included in search results" : undefined}
+                emptyHint={current?.mode === "search" ? "Not available for these results" : undefined}
               />
             )}
             <label className="block">
@@ -272,6 +366,25 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
         )}
       </div>
 
+      {!q && !categoryId && (
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted">Popular:</span>
+          {POPULAR_TOPICS.map((label) => {
+            const t = topicByLabel(label);
+            return (
+              <button
+                key={label}
+                type="button"
+                onClick={() => runSearch(t?.aliases[0] ?? label)}
+                className="rounded-full border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:border-brand hover:text-brand"
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Status line */}
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
         <p aria-live="polite">
@@ -279,11 +392,15 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
             ? "Loading products…"
             : current?.error && !items.length
               ? " "
-              : current?.mode === "search"
-                ? `${visible.length} of top ${items.length} matches for “${q}”`
-                : categoryId
-                  ? `${visible.length} product${visible.length === 1 ? "" : "s"} in ${categoryName ?? "this category"} · ${current?.scanned ?? 0} catalogue entries scanned`
-                  : `Showing ${visible.length} product${visible.length === 1 ? "" : "s"}`}
+              : current?.mode === "search" && current.topic
+                ? `${visible.length} products for ${current.topic.label.toLowerCase()} — including ${current.topic.terms.join(", ")}`
+                : current?.mode === "search" && current.correctedTo
+                  ? `No exact match for “${q}” — showing ${visible.length} results for “${current.correctedTo}”`
+                  : current?.mode === "search"
+                    ? `${visible.length} of top ${items.length} matches for “${q}”`
+                    : current?.mode === "category"
+                      ? `${visible.length} product${visible.length === 1 ? "" : "s"} for ${categoryName ?? "this category"}${current.topic?.terms.length ? ` — including ${current.topic.terms.join(", ")}` : ""}`
+                      : `Showing ${visible.length} product${visible.length === 1 ? "" : "s"}`}
         </p>
         {anyFilter && (
           <button onClick={clearAll} className="inline-flex items-center gap-1.5 font-medium text-brand hover:text-brand-dark">
@@ -320,19 +437,29 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
               items.length
                 ? "Try removing a filter."
                 : q
-                  ? "Check the spelling, or search by generic composition (e.g. “Azithromycin”) or manufacturer name."
+                  ? "Try a type of medicine such as “antibiotics” or “fever”, a generic name such as “Azithromycin”, or a manufacturer. You can also request it by name below."
                   : categoryId
-                    ? "None of the catalogue entries scanned so far are in this category. Load more to keep scanning."
+                    ? "We couldn't find products for this category right now. Search above or request what you need by name below."
                     : "Please try again shortly."
             }
             action={
-              items.length ? (
+              !items.length && fallbackSuggestions.length ? (
+                <div className="flex flex-wrap justify-center gap-2">
+                  <span className="w-full text-sm text-muted">Did you mean:</span>
+                  {fallbackSuggestions.map((sg) => (
+                    <button
+                      key={sg.label}
+                      type="button"
+                      onClick={() => pickSuggestion(sg)}
+                      className="rounded-full border border-line bg-white px-3 py-1.5 text-sm font-medium text-ink hover:border-brand hover:text-brand"
+                    >
+                      {sg.label}
+                    </button>
+                  ))}
+                </div>
+              ) : items.length ? (
                 <Button variant="outline" onClick={clearAll}>
                   Clear filters
-                </Button>
-              ) : categoryId && current?.hasNext ? (
-                <Button onClick={loadMore} disabled={loadingMore}>
-                  {loadingMore && <Loader2 className="size-4 animate-spin" />} Keep scanning
                 </Button>
               ) : undefined
             }
@@ -360,7 +487,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
             </Button>
           </div>
         )}
-        {!loading && current?.mode === "search" && items.length >= 10 && (
+        {!loading && current?.mode === "search" && !current.topic && items.length >= 10 && (
           <p className="mt-8 text-center text-sm text-muted">
             Showing the top matches. Refine your search with a strength, dosage form or manufacturer for more specific
             results.

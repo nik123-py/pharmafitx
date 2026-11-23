@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { browseProducts, searchProducts, sanitiseQuery } from "@/services/drugsetu";
+import { browseProducts, getCategory, getCategoryProducts, searchProducts, sanitiseQuery } from "@/services/drugsetu";
 import { isCategoryId, isCursor } from "@/services/drugsetu/ids";
 import { catalogueErrorResponse, tooManyRequests } from "@/lib/api/responses";
 import { clientIp, rateLimit } from "@/lib/api/rate-limit";
@@ -9,10 +9,10 @@ export const maxDuration = 30;
 
 /**
  * GET /api/products
- *   ?q=<text>            → DrugSetu search (name, composition, manufacturer), top 10
+ *   ?q=<text>            → search; everyday words ("antibiotics") expand to generics
  *   ?cursor=<opaque>     → next catalogue page(s)
  *   ?type=drug|non-med
- *   ?category=<cat_id>   → scans catalogue pages and filters by category (no upstream filter exists)
+ *   ?category=<cat_id>   → medicines for the category via its vocabulary topics (no upstream filter exists)
  */
 export async function GET(req: NextRequest) {
   const rl = rateLimit(`products:${clientIp(req)}`, 60, 60_000);
@@ -34,19 +34,24 @@ export async function GET(req: NextRequest) {
 
   try {
     if (q) {
-      const items = await searchProducts(q, type);
+      const result = await searchProducts(q, type);
       return NextResponse.json(
-        { mode: "search", items, nextCursor: null, hasNext: false },
+        { mode: "search", ...result, nextCursor: null, hasNext: false },
         { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } },
       );
     }
-    const page = await browseProducts({
-      cursor,
-      type,
-      categoryId: category,
-      pages: category ? 4 : 2,
-      want: category ? 8 : undefined,
-    });
+    if (category && !cursor) {
+      const cat = await getCategory(category);
+      if (!cat) {
+        return NextResponse.json({ error: { code: "not_found", message: "Category not found" } }, { status: 404 });
+      }
+      const result = await getCategoryProducts(cat, type);
+      return NextResponse.json(
+        { mode: "category", ...result, nextCursor: null, hasNext: false },
+        { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } },
+      );
+    }
+    const page = await browseProducts({ cursor, type, pages: 2 });
     return NextResponse.json(
       { mode: "browse", ...page },
       { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } },

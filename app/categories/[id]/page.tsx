@@ -31,7 +31,7 @@ export default async function CategoryPage({ params }: Props) {
       <PageHeader
         eyebrow="Category"
         title={name}
-        description={`${categoryMeta(category.name).blurb} Products are listed as they appear in the catalogue — use search to look up a specific medicine.`}
+        description={`${categoryMeta(category.name).blurb} Use search to look up a specific medicine, brand or manufacturer.`}
         crumbs={[{ label: "Categories", href: "/categories" }, { label: name }]}
       />
       <div className="container-page relative -mt-6">
