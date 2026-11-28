@@ -91,8 +91,13 @@ export async function searchProducts(q: string, type?: ProductType): Promise<Sea
   const topic = matchTopic(query);
   if (topic) {
     const terms = topic.terms.slice(0, TERMS_PER_TOPIC);
-    // The raw query goes first so a brand that happens to share a word still shows up.
-    const items = await searchMany([query, ...terms], type);
+    const [byTerms, byQuery] = await Promise.all([
+      searchMany(terms, type),
+      // Products that merely mention the word (e.g. herbal "antibiotic" capsules) go last.
+      rawSearch(query, type).catch(() => [] as MedicineSummary[]),
+    ]);
+    const seen = new Set(byTerms.map((p) => p.id));
+    const items = [...byTerms, ...byQuery.filter((p) => !seen.has(p.id))].slice(0, 24);
     return { items: await enrich(items), topic: { label: topic.label, terms } };
   }
 
