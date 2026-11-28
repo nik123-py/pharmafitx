@@ -45,3 +45,6 @@ next-env.d.ts
 
 # local Claude skills (not part of the website)
 /skills/
+
+# Personal documents dropped in the project folder
+*.pdf
