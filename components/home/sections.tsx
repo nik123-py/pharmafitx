@@ -4,7 +4,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { PackArt, type PackKind } from "@/components/ui/pack-art";
 import { ProductCard, ProductCardSkeleton } from "@/components/products/product-card";
 import { RequestProduct } from "@/components/products/request-product";
-import { getAllCategories, getFeaturedProducts } from "@/services/drugsetu";
+import { getAllCategories, getPopularProducts } from "@/services/drugsetu";
 import { displayCategoryName } from "@/services/drugsetu/normalizers";
 import type { Category, MedicineSummary } from "@/types/medicine";
 
@@ -80,7 +80,7 @@ export async function PopularProducts() {
   let products: MedicineSummary[] = [];
   let unavailable = false;
   try {
-    products = await getFeaturedProducts(4);
+    products = (await getPopularProducts(8)).slice(0, 4);
   } catch {
     unavailable = true;
   }

@@ -12,7 +12,9 @@ export const integrations = {
     /** Plan maximum page size for list endpoints (paid plan: 10). */
     pageSize: Number(process.env.DRUGSETU_PAGE_SIZE || 10),
     /** Parallel upstream requests per server instance. */
-    concurrency: Number(process.env.DRUGSETU_CONCURRENCY || 4),
+    concurrency: Number(process.env.DRUGSETU_CONCURRENCY || 2),
+    /** Hard cap on upstream requests per minute per server instance. */
+    maxPerMinute: Number(process.env.DRUGSETU_MAX_PER_MINUTE || 45),
     timeoutMs: 10_000,
     /**
      * How long DrugSetu responses are reused from the Next.js data cache before

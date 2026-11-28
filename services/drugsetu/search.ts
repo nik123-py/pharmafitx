@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { z } from "zod";
 import { integrations } from "@/config/integrations";
 import type { Category, MedicineSummary, ProductType } from "@/types/medicine";
@@ -11,9 +12,9 @@ import { rawSearchItemSchema } from "./types";
 const searchSchema = z.array(rawSearchItemSchema);
 
 /** At most this many results get a photo lookup (1 request each, cached for a week). */
-const ENRICH_LIMIT = 12;
+const ENRICH_LIMIT = 8;
 /** Generic names searched for a plain-language query or a category page. */
-const TERMS_PER_TOPIC = 4;
+const TERMS_PER_TOPIC = 3;
 
 /** DrugSetu limits `q` to 1–100 characters. */
 export function sanitiseQuery(q: string) {
@@ -43,11 +44,11 @@ async function rawSearch(q: string, type?: ProductType): Promise<MedicineSummary
 }
 
 /** Search results carry no photo, pack or category: fill them in from the (cached) detail. */
-async function enrich(items: MedicineSummary[]): Promise<MedicineSummary[]> {
+async function enrich(items: MedicineSummary[], limit = ENRICH_LIMIT): Promise<MedicineSummary[]> {
   if (!integrations.drugsetu.searchImages) return items;
   return Promise.all(
     items.map((item, i) =>
-      i >= ENRICH_LIMIT
+      i >= limit
         ? item
         : getProduct(item.id)
             .then((full) => ({ ...item, ...toSummary(full) }))
@@ -123,7 +124,7 @@ export async function searchProducts(q: string, type?: ProductType): Promise<Sea
 export async function getCategoryProducts(category: Category, type?: ProductType): Promise<SearchResult> {
   const topics = topicsForCategory(category.name);
   const terms = topics.length
-    ? [...new Set(topics.flatMap((t) => t.terms.slice(0, 3)))].slice(0, 6)
+    ? [...new Set(topics.flatMap((t) => t.terms.slice(0, 2)))].slice(0, 4)
     : [category.name.replace(/&.*$/, "").trim()];
   const items = await enrich(await searchMany(terms, type, 24));
   // Products DrugSetu files under this exact category go first.
@@ -131,3 +132,15 @@ export async function getCategoryProducts(category: Category, type?: ProductType
   const others = items.filter((p) => p.categoryId !== category.id);
   return { items: [...inCategory, ...others], topic: { label: category.name, terms } };
 }
+
+/** Generics used for "popular products" (homepage and the catalogue before a search). */
+const POPULAR_TERMS = ["paracetamol", "azithromycin", "pantoprazole"];
+
+/**
+ * Popular products without paging through the catalogue: a few cached searches for
+ * widely traded generics, products with photos first.
+ */
+export const getPopularProducts = cache(async (count = 12): Promise<MedicineSummary[]> => {
+  const items = await enrich(await searchMany(POPULAR_TERMS, "drug", count), count);
+  return [...items.filter((p) => p.image), ...items.filter((p) => !p.image)];
+});

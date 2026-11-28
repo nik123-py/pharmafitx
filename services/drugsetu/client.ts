@@ -1,4 +1,5 @@
 import "server-only";
+import { connection } from "next/server";
 import type { z } from "zod";
 import { integrations } from "@/config/integrations";
 
@@ -56,6 +57,31 @@ async function enqueue<T>(task: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Guardrails that keep usage inside DrugSetu's policy (on-demand use, no spikes):
+ *  - a per-instance cap of DRUGSETU_MAX_PER_MINUTE upstream requests per minute;
+ *  - after a 401/403 the client stops calling for 15 minutes, after a 429 for 2,
+ *    instead of retrying into a restriction.
+ */
+const recent: number[] = [];
+let pausedUntil = 0;
+
+function takeBudget(path: string) {
+  const now = Date.now();
+  if (now < pausedUntil) {
+    throw new DrugsetuError("rate_limited", `DrugSetu calls paused for ${Math.ceil((pausedUntil - now) / 1000)}s (${path})`);
+  }
+  while (recent.length && now - recent[0] > 60_000) recent.shift();
+  if (recent.length >= integrations.drugsetu.maxPerMinute) {
+    throw new DrugsetuError("rate_limited", `Local DrugSetu budget reached (${path})`);
+  }
+  recent.push(now);
+}
+
+function pause(ms: number) {
+  pausedUntil = Math.max(pausedUntil, Date.now() + ms);
+}
+
 type Query = Record<string, string | number | undefined | null>;
 
 interface RequestOptions<T> {
@@ -80,8 +106,11 @@ export async function drugsetuRequest<T>({
   query,
   schema,
   revalidate = integrations.drugsetu.revalidate,
-  retries = 3,
+  retries = 1,
 }: RequestOptions<T>): Promise<T> {
+  // Never call DrugSetu while building or prerendering: data is fetched only for real
+  // visitors (and then served from the data cache), so a deploy can't cause a burst.
+  await connection();
   const { apiKey, timeoutMs } = integrations.drugsetu;
   if (!apiKey) throw new DrugsetuError("not_configured", "DRUGSETU_API_KEY is not set");
 
@@ -89,6 +118,7 @@ export async function drugsetuRequest<T>({
 
   for (let attempt = 0; ; attempt++) {
     const res = await enqueue(async () => {
+      takeBudget(path);
       try {
         return await fetch(url, {
           headers: { "X-API-Key": apiKey, Accept: "application/json" },
@@ -105,15 +135,16 @@ export async function drugsetuRequest<T>({
     }).catch((e: unknown) => e as DrugsetuError);
 
     if (res instanceof DrugsetuError) {
-      if (attempt < retries && res.code !== "not_configured") {
+      if (attempt < retries && (res.code === "timeout" || res.code === "upstream")) {
         await sleep(600 * (attempt + 1));
         continue;
       }
       throw res;
     }
 
+    if (res.status === 429) pause(120_000);
     if (res.status === 429 || res.status >= 500) {
-      if (attempt < retries) {
+      if (attempt < retries && res.status !== 429) {
         let wait = 1100 * (attempt + 1);
         try {
           const body = (await res.clone().json()) as { retryAfter?: number };
@@ -132,6 +163,7 @@ export async function drugsetuRequest<T>({
     }
 
     if (res.status === 401 || res.status === 403) {
+      pause(15 * 60_000);
       throw new DrugsetuError("unauthorized", `DrugSetu rejected the API key (${res.status})`, res.status);
     }
     if (res.status === 404) throw new DrugsetuError("not_found", `Not found: ${path}`, 404);

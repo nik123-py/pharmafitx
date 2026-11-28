@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { browseProducts, getCategory, getCategoryProducts, searchProducts, sanitiseQuery } from "@/services/drugsetu";
-import { isCategoryId, isCursor } from "@/services/drugsetu/ids";
+import { getCategory, getCategoryProducts, getPopularProducts, searchProducts, sanitiseQuery } from "@/services/drugsetu";
+import { isCategoryId } from "@/services/drugsetu/ids";
 import { catalogueErrorResponse, tooManyRequests } from "@/lib/api/responses";
 import { clientIp, rateLimit } from "@/lib/api/rate-limit";
 import type { ProductType } from "@/types/medicine";
@@ -10,12 +10,12 @@ export const maxDuration = 30;
 /**
  * GET /api/products
  *   ?q=<text>            → search; everyday words ("antibiotics") expand to generics
- *   ?cursor=<opaque>     → next catalogue page(s)
+ *   (none)               → popular products (a few cached searches; the catalogue is never paged through)
  *   ?type=drug|non-med
  *   ?category=<cat_id>   → medicines for the category via its vocabulary topics (no upstream filter exists)
  */
 export async function GET(req: NextRequest) {
-  const rl = rateLimit(`products:${clientIp(req)}`, 60, 60_000);
+  const rl = rateLimit(`products:${clientIp(req)}`, 20, 60_000);
   if (!rl.ok) return tooManyRequests(rl.retryAfter);
 
   const sp = req.nextUrl.searchParams;
@@ -23,14 +23,8 @@ export async function GET(req: NextRequest) {
   const typeParam = sp.get("type");
   const type: ProductType | undefined =
     typeParam === "drug" || typeParam === "non-med" ? typeParam : undefined;
-  const cursorParam = sp.get("cursor");
-  const cursor = cursorParam && isCursor(cursorParam) ? cursorParam : null;
   const categoryParam = sp.get("category");
   const category = categoryParam && isCategoryId(categoryParam) ? categoryParam : undefined;
-
-  if (cursorParam && !cursor) {
-    return NextResponse.json({ error: { code: "bad_request", message: "Invalid cursor" } }, { status: 400 });
-  }
 
   try {
     if (q) {
@@ -40,7 +34,7 @@ export async function GET(req: NextRequest) {
         { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } },
       );
     }
-    if (category && !cursor) {
+    if (category) {
       const cat = await getCategory(category);
       if (!cat) {
         return NextResponse.json({ error: { code: "not_found", message: "Category not found" } }, { status: 404 });
@@ -51,9 +45,9 @@ export async function GET(req: NextRequest) {
         { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } },
       );
     }
-    const page = await browseProducts({ cursor, type, pages: 2 });
+    const items = await getPopularProducts(8);
     return NextResponse.json(
-      { mode: "browse", ...page },
+      { mode: "browse", items: type ? items.filter((p) => p.type === type) : items, nextCursor: null, hasNext: false },
       { headers: { "Cache-Control": "public, s-maxage=600, stale-while-revalidate=3600" } },
     );
   } catch (err) {

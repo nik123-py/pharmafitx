@@ -400,7 +400,7 @@ export function Catalogue({ categoryId, categoryName }: { categoryId?: string; c
                     ? `${visible.length} of top ${items.length} matches for “${q}”`
                     : current?.mode === "category"
                       ? `${visible.length} product${visible.length === 1 ? "" : "s"} for ${categoryName ?? "this category"}${current.topic?.terms.length ? ` — including ${current.topic.terms.join(", ")}` : ""}`
-                      : `Showing ${visible.length} product${visible.length === 1 ? "" : "s"}`}
+                      : `Popular products — search above or tap a topic to find more`}
         </p>
         {anyFilter && (
           <button onClick={clearAll} className="inline-flex items-center gap-1.5 font-medium text-brand hover:text-brand-dark">
