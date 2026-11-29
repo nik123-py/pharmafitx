@@ -12,9 +12,9 @@ import { rawSearchItemSchema } from "./types";
 const searchSchema = z.array(rawSearchItemSchema);
 
 /** At most this many results get a photo lookup (1 request each, cached for a week). */
-const ENRICH_LIMIT = 8;
+const ENRICH_LIMIT = 4;
 /** Generic names searched for a plain-language query or a category page. */
-const TERMS_PER_TOPIC = 3;
+const TERMS_PER_TOPIC = 2;
 
 /** DrugSetu limits `q` to 1–100 characters. */
 export function sanitiseQuery(q: string) {
@@ -124,7 +124,7 @@ export async function searchProducts(q: string, type?: ProductType): Promise<Sea
 export async function getCategoryProducts(category: Category, type?: ProductType): Promise<SearchResult> {
   const topics = topicsForCategory(category.name);
   const terms = topics.length
-    ? [...new Set(topics.flatMap((t) => t.terms.slice(0, 2)))].slice(0, 4)
+    ? [...new Set(topics.flatMap((t) => t.terms.slice(0, 2)))].slice(0, 3)
     : [category.name.replace(/&.*$/, "").trim()];
   const items = await enrich(await searchMany(terms, type, 24));
   // Products DrugSetu files under this exact category go first.
@@ -134,13 +134,13 @@ export async function getCategoryProducts(category: Category, type?: ProductType
 }
 
 /** Generics used for "popular products" (homepage and the catalogue before a search). */
-const POPULAR_TERMS = ["paracetamol", "azithromycin", "pantoprazole"];
+const POPULAR_TERMS = ["paracetamol", "azithromycin"];
 
 /**
  * Popular products without paging through the catalogue: a few cached searches for
  * widely traded generics, products with photos first.
  */
 export const getPopularProducts = cache(async (count = 12): Promise<MedicineSummary[]> => {
-  const items = await enrich(await searchMany(POPULAR_TERMS, "drug", count), count);
+  const items = await enrich(await searchMany(POPULAR_TERMS, "drug", count));
   return [...items.filter((p) => p.image), ...items.filter((p) => !p.image)];
 });

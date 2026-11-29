@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
 import type { z } from "zod";
 import { integrations } from "@/config/integrations";
@@ -39,22 +40,35 @@ export const drugsetuErrorMessages: Record<DrugsetuErrorCode, string> = {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Caps parallel upstream requests per server instance (DRUGSETU_CONCURRENCY),
- * so a page that renders many products can't fan out into rate-limit errors.
- * 429s are still retried below.
+ * Plan rate limit (Starter: 1 request/second). Requests from this server instance
+ * run strictly one at a time, each starting at least DRUGSETU_MIN_INTERVAL_MS after
+ * the previous one, so a page that needs several lookups never fires them in parallel.
  */
-let active = 0;
-const waiting: Array<() => void> = [];
-async function enqueue<T>(task: () => Promise<T>): Promise<T> {
-  const limit = Math.max(1, integrations.drugsetu.concurrency);
-  if (active >= limit) await new Promise<void>((resolve) => waiting.push(resolve));
-  active++;
-  try {
-    return await task();
-  } finally {
-    active--;
-    waiting.shift()?.();
-  }
+interface Throttle {
+  chain: Promise<unknown>;
+  lastStart: number;
+  recent: number[];
+  pausedUntil: number;
+}
+// Next.js bundles pages and route handlers separately, so module-level variables would
+// give each bundle its own queue. Keep one shared state per server process instead.
+const g = globalThis as typeof globalThis & { __drugsetuThrottle?: Throttle };
+const state: Throttle = (g.__drugsetuThrottle ??= { chain: Promise.resolve(), lastStart: 0, recent: [], pausedUntil: 0 });
+
+function enqueue<T>(task: () => Promise<T>): Promise<T> {
+  const run = state.chain.then(async () => {
+    // Gap is measured from when the previous request FINISHED, so slow connections
+    // can't squeeze two arrivals at DrugSetu into the same second.
+    const wait = state.lastStart + integrations.drugsetu.minIntervalMs - Date.now();
+    if (wait > 0) await sleep(wait);
+    try {
+      return await task();
+    } finally {
+      state.lastStart = Date.now();
+    }
+  });
+  state.chain = run.catch(() => undefined);
+  return run;
 }
 
 /**
@@ -63,23 +77,20 @@ async function enqueue<T>(task: () => Promise<T>): Promise<T> {
  *  - after a 401/403 the client stops calling for 15 minutes, after a 429 for 2,
  *    instead of retrying into a restriction.
  */
-const recent: number[] = [];
-let pausedUntil = 0;
-
 function takeBudget(path: string) {
   const now = Date.now();
-  if (now < pausedUntil) {
-    throw new DrugsetuError("rate_limited", `DrugSetu calls paused for ${Math.ceil((pausedUntil - now) / 1000)}s (${path})`);
+  if (now < state.pausedUntil) {
+    throw new DrugsetuError("rate_limited", `DrugSetu calls paused for ${Math.ceil((state.pausedUntil - now) / 1000)}s (${path})`);
   }
-  while (recent.length && now - recent[0] > 60_000) recent.shift();
-  if (recent.length >= integrations.drugsetu.maxPerMinute) {
+  while (state.recent.length && now - state.recent[0] > 60_000) state.recent.shift();
+  if (state.recent.length >= integrations.drugsetu.maxPerMinute) {
     throw new DrugsetuError("rate_limited", `Local DrugSetu budget reached (${path})`);
   }
-  recent.push(now);
+  state.recent.push(now);
 }
 
 function pause(ms: number) {
-  pausedUntil = Math.max(pausedUntil, Date.now() + ms);
+  state.pausedUntil = Math.max(state.pausedUntil, Date.now() + ms);
 }
 
 type Query = Record<string, string | number | undefined | null>;
@@ -101,21 +112,9 @@ function buildUrl(path: string, query?: Query) {
   return url.toString();
 }
 
-export async function drugsetuRequest<T>({
-  path,
-  query,
-  schema,
-  revalidate = integrations.drugsetu.revalidate,
-  retries = 1,
-}: RequestOptions<T>): Promise<T> {
-  // Never call DrugSetu while building or prerendering: data is fetched only for real
-  // visitors (and then served from the data cache), so a deploy can't cause a burst.
-  await connection();
-  const { apiKey, timeoutMs } = integrations.drugsetu;
-  if (!apiKey) throw new DrugsetuError("not_configured", "DRUGSETU_API_KEY is not set");
-
-  const url = buildUrl(path, query);
-
+/** Performs the network call (throttled, budgeted) and returns the raw JSON body. */
+async function fetchJson(url: string, path: string, apiKey: string, retries: number): Promise<unknown> {
+  const { timeoutMs } = integrations.drugsetu;
   for (let attempt = 0; ; attempt++) {
     const res = await enqueue(async () => {
       takeBudget(path);
@@ -123,7 +122,7 @@ export async function drugsetuRequest<T>({
         return await fetch(url, {
           headers: { "X-API-Key": apiKey, Accept: "application/json" },
           signal: AbortSignal.timeout(timeoutMs),
-          next: { revalidate },
+          cache: "no-store", // caching happens one level up, outside the queue
         });
       } catch (err) {
         const name = (err as Error)?.name;
@@ -142,26 +141,17 @@ export async function drugsetuRequest<T>({
       throw res;
     }
 
-    if (res.status === 429) pause(120_000);
-    if (res.status === 429 || res.status >= 500) {
-      if (attempt < retries && res.status !== 429) {
-        let wait = 1100 * (attempt + 1);
-        try {
-          const body = (await res.clone().json()) as { retryAfter?: number };
-          if (typeof body.retryAfter === "number") wait = Math.max(wait, body.retryAfter * 1000 + 150);
-        } catch {
-          /* ignore */
-        }
-        await sleep(Math.min(wait, 5000));
+    if (res.status === 429) {
+      pause(120_000);
+      throw new DrugsetuError("rate_limited", `DrugSetu 429 for ${path}`, 429);
+    }
+    if (res.status >= 500) {
+      if (attempt < retries) {
+        await sleep(1500);
         continue;
       }
-      throw new DrugsetuError(
-        res.status === 429 ? "rate_limited" : "upstream",
-        `DrugSetu ${res.status} for ${path}`,
-        res.status,
-      );
+      throw new DrugsetuError("upstream", `DrugSetu ${res.status} for ${path}`, res.status);
     }
-
     if (res.status === 401 || res.status === 403) {
       pause(15 * 60_000);
       throw new DrugsetuError("unauthorized", `DrugSetu rejected the API key (${res.status})`, res.status);
@@ -178,17 +168,38 @@ export async function drugsetuRequest<T>({
     }
     if (!res.ok) throw new DrugsetuError("upstream", `DrugSetu ${res.status} for ${path}`, res.status);
 
-    let json: unknown;
     try {
-      json = await res.json();
+      return await res.json();
     } catch {
       throw new DrugsetuError("malformed", `DrugSetu returned non-JSON for ${path}`);
     }
-    const parsed = schema.safeParse(json);
-    if (!parsed.success) {
-      console.error("[drugsetu] schema mismatch", path, parsed.error.issues.slice(0, 5));
-      throw new DrugsetuError("malformed", `DrugSetu response for ${path} did not match the expected schema`);
-    }
-    return parsed.data;
   }
+}
+
+export async function drugsetuRequest<T>({
+  path,
+  query,
+  schema,
+  revalidate = integrations.drugsetu.revalidate,
+  retries = 1,
+}: RequestOptions<T>): Promise<T> {
+  // Never call DrugSetu while building or prerendering: data is fetched only for real
+  // visitors (and then served from the cache), so a deploy can't cause a burst.
+  await connection();
+  const { apiKey } = integrations.drugsetu;
+  if (!apiKey) throw new DrugsetuError("not_configured", "DRUGSETU_API_KEY is not set");
+
+  const url = buildUrl(path, query);
+  // Short-term cache (Terms of Use s.12.8). A cache hit returns immediately and never
+  // enters the 1-request-per-second queue; failures are not cached.
+  const json = await unstable_cache(() => fetchJson(url, path, apiKey, retries), ["drugsetu-v1", url], {
+    revalidate,
+  })();
+
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    console.error("[drugsetu] schema mismatch", path, parsed.error.issues.slice(0, 5));
+    throw new DrugsetuError("malformed", `DrugSetu response for ${path} did not match the expected schema`);
+  }
+  return parsed.data;
 }

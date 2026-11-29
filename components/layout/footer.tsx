@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DRUGSETU_DISCLAIMER } from "@/lib/legal";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { businessConfig } from "@/config/business";
 import { buildWhatsAppUrl, formatPhoneForDisplay } from "@/lib/whatsapp";
@@ -106,6 +107,9 @@ export function Footer() {
             Product information is for procurement reference, not medical advice. Supply depends on destination-country
             regulations and licensing.
           </p>
+        </div>
+        <div className="container-page pb-6 text-xs leading-relaxed text-muted">
+          <p>{DRUGSETU_DISCLAIMER}</p>
         </div>
       </div>
     </footer>

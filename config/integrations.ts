@@ -12,7 +12,8 @@ export const integrations = {
     /** Plan maximum page size for list endpoints (paid plan: 10). */
     pageSize: Number(process.env.DRUGSETU_PAGE_SIZE || 10),
     /** Parallel upstream requests per server instance. */
-    concurrency: Number(process.env.DRUGSETU_CONCURRENCY || 2),
+    /** Minimum gap between upstream requests (Starter plan allows 1 request/second). */
+    minIntervalMs: Number(process.env.DRUGSETU_MIN_INTERVAL_MS || 1100),
     /** Hard cap on upstream requests per minute per server instance. */
     maxPerMinute: Number(process.env.DRUGSETU_MAX_PER_MINUTE || 45),
     timeoutMs: 10_000,
@@ -22,9 +23,9 @@ export const integrations = {
      * request quota, so these are deliberately long; catalogue data changes rarely.
      */
     revalidate: Number(process.env.DRUGSETU_LIST_CACHE_HOURS || 24) * 3600, // product list pages
-    detailRevalidate: Number(process.env.DRUGSETU_DETAIL_CACHE_HOURS || 168) * 3600, // one product (7 days)
+    detailRevalidate: Number(process.env.DRUGSETU_DETAIL_CACHE_HOURS || 24) * 3600, // one product (7 days)
     searchRevalidate: Number(process.env.DRUGSETU_SEARCH_CACHE_HOURS || 24) * 3600, // search results
-    categoriesRevalidate: Number(process.env.DRUGSETU_CATEGORIES_CACHE_HOURS || 168) * 3600, // category list (7 days)
+    categoriesRevalidate: Number(process.env.DRUGSETU_CATEGORIES_CACHE_HOURS || 24) * 3600, // category list (7 days)
     /** Add photos to search results (1 detail request per result, cached for detailRevalidate). */
     searchImages: process.env.DRUGSETU_SEARCH_IMAGES !== "0",
   },

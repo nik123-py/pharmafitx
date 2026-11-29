@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DRUGSETU_DISCLAIMER } from "@/lib/legal";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Info, ShieldAlert, XCircle } from "lucide-react";
@@ -267,7 +268,7 @@ export default async function ProductPage({ params }: Props) {
           <div className="rounded-2xl bg-tint/70 p-5 text-xs leading-relaxed text-brand-dark">
             <p className="font-semibold">Procurement reference only</p>
             <p className="mt-1.5">
-              Information is provided by the DrugSetu catalogue and is not medical advice.
+              {DRUGSETU_DISCLAIMER}
               {!hasClinical && " Clinical details are not listed for this product."} Product availability and export
               feasibility depend on destination-country regulations and applicable licensing requirements.
             </p>
